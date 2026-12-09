@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Namak — бронирование</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #1D9E75; --teal-dark: #0F6E56; --teal-soft: #E1F5EE; --teal-mid: #5DCAA5;
+    --terra: #D85A30; --terra-dark: #993C1D; --terra-soft: #FAECE7; --terra-mid: #F0997B;
+    --ink: #2C2C2A; --muted: #888780; --faint: #D3D1C7; --line: #EFEDE6; --bg: #FFFFFF;
+    --item: 44px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Nunito', system-ui, sans-serif; }
+  body { padding: 18px 18px calc(110px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; }
+  button { font-family: inherit; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; }
+
+  .brand { text-align: center; margin-bottom: 6px; }
+  .logo { width: 56px; height: 56px; border-radius: 50%; background: var(--teal-soft); color: var(--teal-dark);
+          display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; overflow: hidden; }
+  .logo img { width: 100%; height: 100%; object-fit: cover; }
+  .venue { font-size: 26px; font-weight: 800; letter-spacing: .14em; color: var(--teal-dark); margin-top: 6px; }
+  .subtitle { font-size: 14px; color: var(--terra-dark); font-weight: 700; }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 26px; padding: 14px 14px 16px; margin-top: 14px; }
+  .label { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin: 2px 4px 10px; display: flex; justify-content: space-between; }
+  .label small { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-title { font-size: 18px; font-weight: 800; }
+  .round { width: 36px; height: 36px; border-radius: 50%; background: var(--teal-soft); color: var(--teal-dark);
+           display: inline-flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
+  .round:disabled { opacity: .35; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .wd { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .wd.we { color: var(--terra); }
+  .day { height: 40px; border-radius: 50%; font-size: 16px; font-weight: 700; color: var(--ink); transition: transform .12s, background .15s; }
+  .day.we { color: var(--terra); }
+  .day.today { box-shadow: inset 0 0 0 2px var(--teal-mid); color: var(--teal-dark); }
+  .day.sel { background: var(--teal); color: #fff; box-shadow: none; transform: scale(1.06); }
+  .day:disabled { color: var(--faint); cursor: default; }
+  .day.blank { visibility: hidden; }
+
+  .wheel-box { position: relative; background: var(--teal-soft); border-radius: 24px; display: flex; justify-content: center; align-items: center; gap: 4px; padding: 6px 0; }
+  .wheel-box::before { content: ""; position: absolute; left: 22px; right: 22px; top: 50%; height: var(--item); transform: translateY(-50%);
+                       background: #fff; border-radius: 16px; pointer-events: none; }
+  .wheel { position: relative; width: 84px; height: calc(var(--item) * 3); overflow-y: scroll; scroll-snap-type: y mandatory;
+           scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+           -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel .pad { height: var(--item); }
+  .wheel .it { height: var(--item); line-height: var(--item); text-align: center; scroll-snap-align: center; font-size: 22px; font-weight: 700; color: #9FB8AE; transition: font-size .12s, color .12s; }
+  .wheel .it.on { font-size: 32px; font-weight: 800; color: var(--teal-dark); }
+  .colon { position: relative; font-size: 30px; font-weight: 800; color: var(--teal-dark); }
+  .hint { text-align: center; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 8px; }
+  .empty { text-align: center; color: var(--terra-dark); font-weight: 700; padding: 22px 8px; }
+
+  .stepper { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+  .step { width: 52px; height: 52px; border-radius: 50%; background: var(--terra-soft); color: var(--terra-dark); font-size: 28px; font-weight: 800; }
+  .step:active, .round:active, .day:active { transform: scale(.92); }
+  .count { text-align: center; }
+  .count input { width: 110px; border: 0; outline: 0; background: transparent; text-align: center; font-family: inherit;
+                 font-size: 42px; font-weight: 800; color: var(--terra-dark); padding: 0; -moz-appearance: textfield; }
+  .count input::-webkit-outer-spin-button, .count input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .count div { font-size: 14px; color: var(--muted); font-weight: 700; margin-top: -4px; }
+  .note { margin-top: 10px; text-align: center; font-size: 13px; font-weight: 700; color: var(--terra-dark); background: var(--terra-soft); border-radius: 14px; padding: 8px 10px; }
+
+  .field { width: 100%; border: 1.5px solid var(--line); border-radius: 18px; padding: 13px 16px; font-family: inherit; font-size: 16px; font-weight: 600; color: var(--ink); background: #FCFBF8; outline: none; transition: border-color .15s; }
+  .field:focus { border-color: var(--teal-mid); background: #fff; }
+  .field.err { border-color: var(--terra); }
+  textarea.field { resize: none; min-height: 84px; line-height: 1.4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { padding: 8px 14px; border-radius: 99px; background: var(--terra-soft); color: var(--terra-dark); font-size: 14px; font-weight: 700; transition: background .15s, color .15s; }
+  .chip.on { background: var(--terra); color: #fff; }
+  .error { color: var(--terra); font-size: 13px; font-weight: 700; margin: 6px 6px 0; min-height: 1em; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(255,255,255,0), #fff 28%); }
+  .submit { display: block; width: 100%; max-width: 444px; margin: 0 auto; background: var(--teal-dark); color: #fff; border-radius: 24px; padding: 17px; font-size: 17px; font-weight: 800; transition: transform .12s, opacity .15s; }
+  .submit:active { transform: scale(.98); }
+  .submit:disabled { opacity: .4; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <div class="logo" id="logo">N</div>
+    <div class="venue" id="venue">NAMAK</div>
+    <div class="subtitle" id="subtitle"></div>
+  </div>
+
+  <section class="card">
+    <div class="label"><span id="l-date"></span></div>
+    <div class="cal-head">
+      <button class="round" id="prev" aria-label="prev">‹</button>
+      <div class="cal-title" id="cal-title"></div>
+      <button class="round" id="next" aria-label="next">›</button>
+    </div>
+    <div class="grid" id="cal"></div>
+  </section>
+
+  <section class="card">
+    <div class="label"><span id="l-time"></span></div>
+    <div id="time-wrap">
+      <div class="wheel-box">
+        <div class="wheel" id="wh-h"></div>
+        <div class="colon">:</div>
+        <div class="wheel" id="wh-m"></div>
+      </div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="empty" id="no-times" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="label"><span id="l-guests"></span></div>
+    <div class="stepper">
+      <button class="step" id="minus" aria-label="minus">−</button>
+      <div class="count"><input id="guests" type="number" inputmode="numeric" min="1" value="2"><div id="g-word"></div></div>
+      <button class="step" id="plus" aria-label="plus">+</button>
+    </div>
+    <div class="note" id="big" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="label"><span id="l-name"></span></div>
+    <input class="field" id="name" maxlength="60" autocomplete="given-name">
+    <div class="error" id="name-err"></div>
+    <div class="label" style="margin-top:12px"><span id="l-wish"></span><small id="l-opt"></small></div>
+    <textarea class="field" id="wish" maxlength="500"></textarea>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <div class="bar"><button class="submit" id="submit"></button></div>
+
+<script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const P = new URLSearchParams(location.search);
+  const num = (k, d) => { const v = Number(P.get(k)); return Number.isFinite(v) && P.get(k) !== null && P.get(k) !== "" ? v : d; };
+  const cfg = {
+    lang: P.get("lang") || "ru", tz: P.get("tz") || "Asia/Tashkent",
+    open: num("open", 720), last: num("last", 1320), step: Math.max(1, num("step", 5)),
+    minh: num("minh", 60), days: Math.max(1, num("days", 365)), maxp: num("maxp", 0),
+    phone: P.get("ph") || "", venue: P.get("v") || "NAMAK", logo: P.get("logo") || ""
+  };
+  const $ = (id) => document.getElementById(id);
+  const ITEM = 44;
+  let T = {};
+  const t = (k, vars) => String(T[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => (vars && n in vars ? vars[n] : ""));
+  const haptic = () => { try { tg && tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmt = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+
+  // «Сейчас» в часовом поясе заведения
+  function nowTz() {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone: cfg.tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+    return { date: `${parts.year}-${parts.month}-${parts.day}`, min: Number(parts.hour) * 60 + Number(parts.minute) };
+  }
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const parseIso = (s) => new Date(s + "T00:00:00Z");
+  const addDays = (s, n) => { const d = parseIso(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+
+  const now = nowTz();
+  const today = now.date;
+  const lastDay = addDays(today, cfg.days - 1);
+
+  function validTimes(day) {
+    const out = [];
+    const earliest = day === today ? now.min + cfg.minh : -1;
+    for (let m = cfg.open; m <= cfg.last; m += cfg.step) if (m >= earliest) out.push(m);
+    return out;
+  }
+  const dayOpen = (day) => day >= today && day <= lastDay && validTimes(day).length > 0;
+
+  const state = { day: null, start: null, view: null };
+
+  // ---------------------------------------------------------------- календарь
+  function renderCal() {
+    const [y, m] = state.view;
+    $("cal-title").textContent = `${t("monthfull_" + m)} ${y}`;
+    const cal = $("cal");
+    cal.textContent = "";
+    for (let i = 0; i < 7; i++) {
+      const w = document.createElement("div");
+      w.className = "wd" + (i >= 5 ? " we" : "");
+      w.textContent = t("wd_" + i);
+      cal.appendChild(w);
+    }
+    const first = new Date(Date.UTC(y, m - 1, 1));
+    const shift = (first.getUTCDay() + 6) % 7;
+    const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (let i = 0; i < shift; i++) { const b = document.createElement("div"); b.className = "day blank"; cal.appendChild(b); }
+    for (let d = 1; d <= daysIn; d++) {
+      const s = `${y}-${pad(m)}-${pad(d)}`;
+      const b = document.createElement("button");
+      const wd = (shift + d - 1) % 7;
+      b.className = "day" + (wd >= 5 ? " we" : "") + (s === today ? " today" : "") + (s === state.day ? " sel" : "");
+      b.textContent = d;
+      b.disabled = !dayOpen(s);
+      b.onclick = () => { state.day = s; haptic(); renderCal(); renderTime(); updateSubmit(); };
+      cal.appendChild(b);
+    }
+    const [ty, tm] = today.split("-").map(Number);
+    const [ly, lm] = lastDay.split("-").map(Number);
+    $("prev").disabled = y * 12 + m <= ty * 12 + tm;
+    $("next").disabled = y * 12 + m >= ly * 12 + lm;
+  }
+  function moveMonth(delta) {
+    let [y, m] = state.view; m += delta;
+    if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+    state.view = [y, m]; haptic(); renderCal();
+  }
+
+  // ---------------------------------------------------------------- колёсико времени
+  function fillWheel(el, values, label, selected, onPick) {
+    el.textContent = "";
+    el.appendChild(Object.assign(document.createElement("div"), { className: "pad" }));
+    values.forEach((v, i) => {
+      const it = document.createElement("div");
+      it.className = "it"; it.textContent = label(v); it.dataset.i = i;
+      it.onclick = () => el.scrollTo({ top: i * ITEM, behavior: "smooth" });
+      el.appendChild(it);
+    });
+    el.appendChild(Object.assign(document.createElement("div"), { className: "pad" }));
+    const idx = Math.max(0, values.indexOf(selected));
+    el.scrollTop = idx * ITEM;
+    mark(el, idx);
+    let timer = null, lastIdx = idx;
+    el.onscroll = () => {
+      const i = Math.min(values.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM)));
+      if (i !== lastIdx) { lastIdx = i; mark(el, i); haptic(); }
+      clearTimeout(timer);
+      timer = setTimeout(() => onPick(values[i]), 90);
+    };
+  }
+  function mark(el, i) { el.querySelectorAll(".it").forEach((n) => n.classList.toggle("on", Number(n.dataset.i) === i)); }
+
+  function renderTime() {
+    const times = state.day ? validTimes(state.day) : [];
+    $("time-wrap").hidden = !times.length;
+    $("no-times").hidden = !!times.length || !state.day;
+    if (!times.length) { state.start = null; return; }
+    if (!times.includes(state.start)) {
+      const prefer = 19 * 60;   // по умолчанию — вечер, ближайшее к 19:00 время
+      state.start = times.reduce((a, b) => (Math.abs(b - prefer) < Math.abs(a - prefer) ? b : a));
+    }
+    const hours = [...new Set(times.map((m) => Math.floor(m / 60)))];
+    const curH = Math.floor(state.start / 60);
+    fillWheel($("wh-h"), hours, (h) => pad(h), curH, (h) => {
+      if (Math.floor(state.start / 60) === h) return;
+      const inHour = times.filter((m) => Math.floor(m / 60) === h);
+      const wantMin = state.start % 60;
+      state.start = inHour.reduce((a, b) => (Math.abs(b % 60 - wantMin) < Math.abs(a % 60 - wantMin) ? b : a));
+      renderMinutes(times); updateSubmit();
+    });
+    renderMinutes(times);
+  }
+  function renderMinutes(times) {
+    const h = Math.floor(state.start / 60);
+    const inHour = times.filter((m) => Math.floor(m / 60) === h);
+    fillWheel($("wh-m"), inHour, (m) => pad(m % 60), state.start, (m) => { state.start = m; updateSubmit(); });
+  }
+
+  // ---------------------------------------------------------------- гости
+  function guestsWord(n) {
+    if (cfg.lang === "ru") {
+      if (n % 10 === 1 && n % 100 !== 11) return t("wa_g_one");
+      if (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) return t("wa_g_few");
+      return t("wa_g_many");
+    }
+    return n === 1 ? t("wa_g_one") : t("wa_g_many");
+  }
+  function guests() { const n = Math.floor(Number($("guests").value)); return Number.isFinite(n) && n > 0 ? n : 0; }
+  function setGuests(n) { $("guests").value = Math.max(1, Math.min(500, n)); haptic(); updateGuests(); }
+  function updateGuests() {
+    const n = guests();
+    $("g-word").textContent = n ? guestsWord(n) : "";
+    const tooBig = cfg.maxp > 0 && n > cfg.maxp;
+    $("big").hidden = !tooBig;
+    if (tooBig) $("big").textContent = t("wa_big_party", { phone: cfg.phone });
+    updateSubmit();
+  }
+
+  // ---------------------------------------------------------------- отправка
+  function shortDate(s) { const d = parseIso(s); return `${d.getUTCDate()} ${t("mon_" + (d.getUTCMonth() + 1))}`; }
+  function ready() { return state.day && state.start !== null && guests() > 0 && !(cfg.maxp > 0 && guests() > cfg.maxp); }
+  function updateSubmit() {
+    const btn = $("submit");
+    btn.disabled = !ready();
+    btn.textContent = state.day && state.start !== null
+      ? t("wa_submit", { date: shortDate(state.day), time: fmt(state.start) })
+      : t("wa_pick_date");
+  }
+  function submit() {
+    const name = $("name").value.trim().replace(/\s+/g, " ");
+    if (name.length < 2 || !/\p{L}/u.test(name)) {
+      $("name").classList.add("err"); $("name-err").textContent = t("wa_err_name"); $("name").focus();
+      try { tg && tg.HapticFeedback.notificationOccurred("error"); } catch (e) {}
+      return;
+    }
+    if (!ready()) return;
+    const payload = { v: 1, d: state.day, t: state.start, g: guests(), n: name, c: $("wish").value.trim().slice(0, 500) };
+    try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
+    if (tg && tg.initData) tg.sendData(JSON.stringify(payload));
+    else alert("Preview:\n" + JSON.stringify(payload, null, 1));
+  }
+
+  // ---------------------------------------------------------------- старт
+  function init() {
+    document.documentElement.lang = cfg.lang;
+    $("venue").textContent = cfg.venue.toUpperCase();
+    $("logo").textContent = cfg.venue.charAt(0).toUpperCase();
+    if (/^https:\/\//.test(cfg.logo)) { const img = new Image(); img.alt = ""; img.src = cfg.logo; img.onload = () => { $("logo").textContent = ""; $("logo").appendChild(img); }; }
+    $("subtitle").textContent = t("wa_title");
+    $("l-date").textContent = t("wa_date"); $("l-time").textContent = t("wa_time"); $("l-guests").textContent = t("wa_guests");
+    $("l-name").textContent = t("wa_name"); $("l-wish").textContent = t("wa_wish"); $("l-opt").textContent = t("wa_optional");
+    $("name").placeholder = t("wa_name_ph"); $("wish").placeholder = t("wa_wish_ph");
+    $("hint").textContent = t("wa_hint_time"); $("no-times").textContent = t("wa_no_times");
+
+    const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (user && user.first_name) $("name").value = user.first_name;
+
+    for (let i = 1; i <= 4; i++) {
+      const c = document.createElement("button");
+      c.className = "chip"; c.textContent = t("wa_chip_" + i);
+      c.onclick = () => {
+        const w = $("wish"), label = c.textContent;
+        const parts = w.value.split(",").map((s) => s.trim()).filter(Boolean);
+        const at = parts.indexOf(label);
+        if (at >= 0) parts.splice(at, 1); else parts.push(label);
+        w.value = parts.join(", ");
+        c.classList.toggle("on", at < 0); haptic();
+      };
+      $("chips").appendChild(c);
+    }
+
+    // первая доступная дата
+    for (let i = 0; i < Math.min(cfg.days, 60); i++) { const d = addDays(today, i); if (dayOpen(d)) { state.day = d; break; } }
+    const base = (state.day || today).split("-").map(Number);
+    state.view = [base[0], base[1]];
+
+    $("prev").onclick = () => moveMonth(-1);
+    $("next").onclick = () => moveMonth(1);
+    $("minus").onclick = () => setGuests(guests() - 1);
+    $("plus").onclick = () => setGuests(guests() + 1);
+    $("guests").oninput = updateGuests;
+    $("name").oninput = () => { $("name").classList.remove("err"); $("name-err").textContent = ""; };
+    $("submit").onclick = submit;
+
+    renderCal(); renderTime(); updateGuests();
+
+    if (tg) {
+      tg.ready(); tg.expand();
+      try { tg.setHeaderColor("#ffffff"); tg.setBackgroundColor("#ffffff"); } catch (e) {}
+      try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}  // чтобы колёсико не закрывало окно
+    }
+  }
+
+  fetch("i18n.json").then((r) => r.json()).then((all) => { T = all[cfg.lang] || all.ru || {}; init(); })
+    .catch(() => { T = {}; init(); });
+})();
+</script>
+</body>
+</html>
