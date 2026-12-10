@@ -80,7 +80,7 @@
   .note { margin-top: 12px; text-align: center; font-size: 13px; font-weight: 700; color: var(--gold-light); background: var(--gold-soft); border-radius: 14px; padding: 9px 10px; }
 
   .field { width: 100%; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 13px 16px; font-family: inherit; font-size: 16px; font-weight: 500; color: var(--ink); background: var(--well); outline: none; transition: border-color .15s; }
-  .field::placeholder { color: #737E77; font-weight: 400; }
+  .field::placeholder { color: #5A655E; font-weight: 400; }
   .field:focus { border-color: var(--gold-line); }
   .field.err { border-color: var(--danger); }
   textarea.field { resize: none; min-height: 84px; line-height: 1.4; }
@@ -140,7 +140,7 @@
     <div class="label"><span id="l-name"></span></div>
     <input class="field" id="name" maxlength="60" autocomplete="given-name">
     <div class="error" id="name-err"></div>
-    <div class="label" style="margin-top:12px"><span id="l-wish"></span><small id="l-opt"></small></div>
+    <div class="label" style="margin-top:12px"><span id="l-wish"></span></div>
     <textarea class="field" id="wish" maxlength="500"></textarea>
     <div class="chips" id="chips"></div>
   </section>
@@ -294,7 +294,7 @@
     $("g-word").textContent = n ? guestsWord(n) : "";
     const tooBig = cfg.maxp > 0 && n > cfg.maxp;
     $("big").hidden = !tooBig;
-    if (tooBig) $("big").textContent = t("wa_big_party", { phone: cfg.phone });
+    if (tooBig) $("big").textContent = t("wa_big_party", { phone: cfg.phone, max: cfg.maxp });
     updateSubmit();
   }
 
@@ -333,7 +333,7 @@
     img.src = /^https:\/\//.test(cfg.logo) ? cfg.logo : "logo.png";
     $("subtitle").textContent = t("wa_title");
     $("l-date").textContent = t("wa_date"); $("l-time").textContent = t("wa_time"); $("l-guests").textContent = t("wa_guests");
-    $("l-name").textContent = t("wa_name"); $("l-wish").textContent = t("wa_wish"); $("l-opt").textContent = t("wa_optional");
+    $("l-name").textContent = t("wa_name"); $("l-wish").textContent = t("wa_wish");
     $("name").placeholder = t("wa_name_ph"); $("wish").placeholder = t("wa_wish_ph");
     $("hint").textContent = t("wa_hint_time"); $("no-times").textContent = t("wa_no_times");
 
