@@ -58,6 +58,10 @@
   #cal-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 50%; background: var(--gold); opacity: 0; pointer-events: none;
               transition: transform .3s cubic-bezier(.3,.9,.3,1), width .3s, height .3s, opacity .2s; will-change: transform; }
   #cal-pill.instant { transition: none; }
+  @keyframes fromRight { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fromLeft  { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .from-right { animation: fromRight .3s cubic-bezier(.2,.8,.2,1); }
+  .from-left  { animation: fromLeft .3s cubic-bezier(.2,.8,.2,1); }
   .day:disabled { color: var(--faint); cursor: default; }
   .day.blank { visibility: hidden; }
 
@@ -258,6 +262,11 @@
     let [y, m] = state.view; m += delta;
     if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
     state.view = [y, m]; haptic(); renderCal();
+    // Месяц плавно въезжает с той стороны, куда листаем
+    const cls = delta > 0 ? "from-right" : "from-left";
+    for (const el of [document.querySelector(".cal-wrap"), $("cal-title")]) {
+      el.classList.remove("from-right", "from-left"); void el.offsetWidth; el.classList.add(cls);
+    }
   }
 
   // ---------------------------------------------------------------- колёсико времени
