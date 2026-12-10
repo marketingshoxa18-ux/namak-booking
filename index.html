@@ -343,7 +343,7 @@
     const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
     if (user && user.first_name) $("name").value = user.first_name;
 
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; T["wa_chip_" + i]; i++) {   // подсказки: столько, сколько есть в локали
       const c = document.createElement("button");
       c.className = "chip"; c.textContent = t("wa_chip_" + i);
       c.onclick = () => {
