@@ -134,6 +134,7 @@
       <button class="step" id="plus" aria-label="plus">+</button>
     </div>
     <div class="note" id="big" hidden></div>
+    <textarea class="field" id="event" maxlength="500" hidden style="margin-top:12px"></textarea>
   </section>
 
   <section class="card">
@@ -294,6 +295,7 @@
     $("g-word").textContent = n ? guestsWord(n) : "";
     const tooBig = isEvent();
     $("big").hidden = !tooBig;
+    $("event").hidden = !tooBig;
     if (tooBig) $("big").textContent = t("wa_event_note", { max: cfg.maxp });
     updateSubmit();
   }
@@ -319,7 +321,7 @@
     }
     if (!ready()) return;
     const payload = { v: 1, d: state.day, t: state.start, g: guests(), n: name, c: $("wish").value.trim().slice(0, 500) };
-    if (isEvent()) payload.e = 1;
+    if (isEvent()) { payload.e = 1; payload.x = $("event").value.trim().slice(0, 500); }
     try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
     if (tg && tg.initData) tg.sendData(JSON.stringify(payload));
     else alert("Preview:\n" + JSON.stringify(payload, null, 1));
@@ -337,7 +339,7 @@
     $("subtitle").textContent = t("wa_title");
     $("l-date").textContent = t("wa_date"); $("l-time").textContent = t("wa_time"); $("l-guests").textContent = t("wa_guests");
     $("l-name").textContent = t("wa_name"); $("l-wish").textContent = t("wa_wish");
-    $("name").placeholder = t("wa_name_ph"); $("wish").placeholder = t("wa_wish_ph");
+    $("name").placeholder = t("wa_name_ph"); $("event").placeholder = t("wa_event_ph"); $("wish").placeholder = t("wa_wish_ph");
     $("hint").textContent = t("wa_hint_time"); $("no-times").textContent = t("wa_no_times");
 
     const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
