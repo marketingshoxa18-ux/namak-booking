@@ -77,6 +77,15 @@
                  font-size: 44px; font-weight: 400; color: var(--gold-light); padding: 0; line-height: 1.15; -moz-appearance: textfield; }
   .count input::-webkit-outer-spin-button, .count input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .count div { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  /* Лёгкие анимации: только transform и opacity — их считает видеокарта, не тормозит даже на старых телефонах */
+  @keyframes numUp   { from { transform: translateY(45%) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes numDown { from { transform: translateY(-45%) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes reveal  { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .count input.up   { animation: numUp .32s cubic-bezier(.2,.8,.2,1); }
+  .count input.down { animation: numDown .32s cubic-bezier(.2,.8,.2,1); }
+  .count div.swap   { animation: reveal .32s ease-out; }
+  #big:not([hidden]), #event:not([hidden]) { animation: reveal .35s ease-out; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   .note { margin-top: 12px; text-align: center; font-size: 13px; font-weight: 700; color: var(--gold-light); background: var(--gold-soft); border-radius: 14px; padding: 9px 10px; }
 
   .field { width: 100%; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 13px 16px; font-family: inherit; font-size: 16px; font-weight: 500; color: var(--ink); background: var(--well); outline: none; transition: border-color .15s; }
@@ -289,7 +298,19 @@
     return n === 1 ? t("wa_g_one") : t("wa_g_many");
   }
   function guests() { const n = Math.floor(Number($("guests").value)); return Number.isFinite(n) && n > 0 ? n : 0; }
-  function setGuests(n) { $("guests").value = Math.max(1, Math.min(500, n)); haptic(); updateGuests(); }
+  function bump(el, cls) { el.classList.remove("up", "down", "swap"); void el.offsetWidth; el.classList.add(cls); }
+  function setGuests(n) {
+    const before = guests(), next = Math.max(1, Math.min(500, n));
+    $("guests").value = next; haptic();
+    if (next !== before) {
+      bump($("guests"), next > before ? "up" : "down");
+      const word = $("g-word").textContent;
+      updateGuests();
+      if ($("g-word").textContent !== word) bump($("g-word"), "swap");
+      return;
+    }
+    updateGuests();
+  }
   function updateGuests() {
     const n = guests();
     $("g-word").textContent = n ? guestsWord(n) : "";
