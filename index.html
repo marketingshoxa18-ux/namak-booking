@@ -292,20 +292,22 @@
   function updateGuests() {
     const n = guests();
     $("g-word").textContent = n ? guestsWord(n) : "";
-    const tooBig = cfg.maxp > 0 && n > cfg.maxp;
+    const tooBig = isEvent();
     $("big").hidden = !tooBig;
-    if (tooBig) $("big").textContent = t("wa_big_party", { phone: cfg.phone, max: cfg.maxp });
+    if (tooBig) $("big").textContent = t("wa_event_note", { max: cfg.maxp });
     updateSubmit();
   }
 
   // ---------------------------------------------------------------- отправка
   function shortDate(s) { const d = parseIso(s); return `${d.getUTCDate()} ${t("mon_" + (d.getUTCMonth() + 1))}`; }
-  function ready() { return state.day && state.start !== null && guests() > 0 && !(cfg.maxp > 0 && guests() > cfg.maxp); }
+  // больше лимита гостей — уже не бронь стола, а заявка на мероприятие
+  function isEvent() { return cfg.maxp > 0 && guests() > cfg.maxp; }
+  function ready() { return state.day && state.start !== null && guests() > 0; }
   function updateSubmit() {
     const btn = $("submit");
     btn.disabled = !ready();
     btn.textContent = state.day && state.start !== null
-      ? t("wa_submit", { date: shortDate(state.day), time: fmt(state.start) })
+      ? t(isEvent() ? "wa_event_submit" : "wa_submit", { date: shortDate(state.day), time: fmt(state.start) })
       : t("wa_pick_date");
   }
   function submit() {
@@ -317,6 +319,7 @@
     }
     if (!ready()) return;
     const payload = { v: 1, d: state.day, t: state.start, g: guests(), n: name, c: $("wish").value.trim().slice(0, 500) };
+    if (isEvent()) payload.e = 1;
     try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
     if (tg && tg.initData) tg.sendData(JSON.stringify(payload));
     else alert("Preview:\n" + JSON.stringify(payload, null, 1));
